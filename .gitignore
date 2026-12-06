@@ -1,0 +1,18 @@
+﻿# .NET build outputs
+bin/
+obj/
+
+# Visual Studio / Rider user files
+.vs/
+.idea/
+*.user
+*.suo
+
+# Publish output
+publish/
+
+# Distribution package
+*.zip
+
+# Logs
+*.log
