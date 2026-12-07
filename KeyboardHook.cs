@@ -19,6 +19,8 @@ internal sealed class KeyboardHook : IDisposable
     private const int VkRightMenu = 0xA5;
     private const int VkNumpad4 = 0x64;
     private const int VkNumpad9 = 0x69;
+    private const int VkNumLock = 0x90;
+    private const uint LlkhfInjected = 0x10;
 
     private readonly HookProcedure _hookProcedure;
     private readonly IntPtr _hookHandle;
@@ -26,6 +28,7 @@ internal sealed class KeyboardHook : IDisposable
     private bool _disposed;
 
     public event EventHandler? SequenceDetected;
+    public event EventHandler? NumLockStateChanged;
 
     public KeyboardHook()
     {
@@ -46,7 +49,16 @@ internal sealed class KeyboardHook : IDisposable
         {
             try
             {
-                ProcessKeyboardMessage(wParam.ToInt32(), Marshal.PtrToStructure<KeyboardLowLevelHookStruct>(lParam).VirtualKeyCode);
+                var hookData = Marshal.PtrToStructure<KeyboardLowLevelHookStruct>(lParam);
+                var message = wParam.ToInt32();
+                ProcessKeyboardMessage(message, hookData.VirtualKeyCode);
+
+                if (unchecked((int)hookData.VirtualKeyCode) == VkNumLock
+                    && message is WmKeyDown or WmSysKeyDown
+                    && (hookData.Flags & LlkhfInjected) == 0)
+                {
+                    NumLockStateChanged?.Invoke(this, EventArgs.Empty);
+                }
             }
             catch (Exception exception)
             {
@@ -110,6 +122,8 @@ internal sealed class KeyboardHook : IDisposable
 
     private static bool IsKeyDown(int virtualKey) => (GetAsyncKeyState(virtualKey) & 0x8000) != 0;
 
+    public static bool IsNumLockOn() => (GetKeyState(VkNumLock) & 1) != 0;
+
     public void Dispose()
     {
         if (_disposed)
@@ -154,6 +168,9 @@ internal sealed class KeyboardHook : IDisposable
 
     [DllImport("user32.dll")]
     private static extern short GetAsyncKeyState(int virtualKey);
+
+    [DllImport("user32.dll")]
+    private static extern short GetKeyState(int virtualKey);
 
     [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
     private static extern IntPtr GetModuleHandle(string? moduleName);

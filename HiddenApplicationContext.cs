@@ -9,17 +9,21 @@ internal sealed class HiddenApplicationContext : ApplicationContext
     private readonly ContextMenuStrip _contextMenu = new();
     private readonly EventWaitHandle _activationEvent;
     private readonly Icon _applicationIcon;
+    private readonly Icon _numLockOffIcon;
     private readonly NotifyIcon _trayIcon;
     private KeyboardHook? _keyboardHook;
     private RegisteredWaitHandle? _activationWait;
     private GermanCharactersForm? _charactersForm;
     private volatile bool _isExiting;
     private bool _isDisposed;
+    private bool _isNumLockOn;
 
     public HiddenApplicationContext(EventWaitHandle activationEvent, Icon applicationIcon)
     {
         _activationEvent = activationEvent;
         _applicationIcon = applicationIcon;
+        _numLockOffIcon = new Icon(Path.Combine(AppContext.BaseDirectory, "Plus49DEHilfe_NumLock_Off.ico"));
+        _isNumLockOn = KeyboardHook.IsNumLockOn();
         _uiDispatcher.ExplorerRestarted += OnExplorerRestarted;
         _ = _uiDispatcher.Handle;
 
@@ -28,8 +32,8 @@ internal sealed class HiddenApplicationContext : ApplicationContext
 
         _trayIcon = new NotifyIcon
         {
-            Icon = _applicationIcon,
-            Text = "Plus49DEHilfe",
+            Icon = GetNumLockIcon(_isNumLockOn),
+            Text = GetNumLockTooltip(_isNumLockOn),
             ContextMenuStrip = _contextMenu,
             Visible = true
         };
@@ -38,6 +42,8 @@ internal sealed class HiddenApplicationContext : ApplicationContext
         {
             _keyboardHook = new KeyboardHook();
             _keyboardHook.SequenceDetected += OnSequenceDetected;
+            _keyboardHook.NumLockStateChanged += OnNumLockStateChanged;
+            UpdateNumLockState();
             _activationWait = ThreadPool.RegisterWaitForSingleObject(
                 _activationEvent,
                 OnActivationEvent,
@@ -61,6 +67,47 @@ internal sealed class HiddenApplicationContext : ApplicationContext
 
         DispatchShow();
     }
+
+    private void OnNumLockStateChanged(object? sender, EventArgs e)
+    {
+        if (_isExiting || _uiDispatcher.IsDisposed)
+        {
+            return;
+        }
+
+        try
+        {
+            _uiDispatcher.BeginInvoke((Action)UpdateNumLockState);
+        }
+        catch (InvalidOperationException exception) when (_isExiting || _uiDispatcher.IsDisposed)
+        {
+            AppLogger.TryLogException("Num Lock update ended during shutdown", exception);
+        }
+    }
+
+    private void UpdateNumLockState()
+    {
+        if (_isExiting)
+        {
+            return;
+        }
+
+        var isNumLockOn = KeyboardHook.IsNumLockOn();
+        if (_isNumLockOn == isNumLockOn)
+        {
+            return;
+        }
+
+        _isNumLockOn = isNumLockOn;
+        _trayIcon.Icon = GetNumLockIcon(isNumLockOn);
+        _trayIcon.Text = GetNumLockTooltip(isNumLockOn);
+    }
+
+    private Icon GetNumLockIcon(bool isNumLockOn) =>
+        isNumLockOn ? _applicationIcon : _numLockOffIcon;
+
+    private static string GetNumLockTooltip(bool isNumLockOn) =>
+        $"Plus49DEHilfe \u2014 Num Lock {(isNumLockOn ? "ON" : "OFF")}";
 
     private void OnActivationEvent(object? state, bool timedOut)
     {
@@ -163,6 +210,7 @@ internal sealed class HiddenApplicationContext : ApplicationContext
         }
 
         hook.SequenceDetected -= OnSequenceDetected;
+        hook.NumLockStateChanged -= OnNumLockStateChanged;
         try
         {
             hook.Dispose();
@@ -232,6 +280,7 @@ internal sealed class HiddenApplicationContext : ApplicationContext
 
         _trayIcon.Visible = false;
         _trayIcon.Dispose();
+        _numLockOffIcon.Dispose();
         _contextMenu.Dispose();
         _uiDispatcher.ExplorerRestarted -= OnExplorerRestarted;
         _uiDispatcher.Dispose();

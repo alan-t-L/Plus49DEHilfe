@@ -57,7 +57,7 @@ static class Program
             }
 
             activationEvent = new EventWaitHandle(false, EventResetMode.AutoReset, ActivationEventName);
-            applicationIcon = new Icon(Path.Combine(AppContext.BaseDirectory, "Plus49DEHilfe.ico"));
+            applicationIcon = new Icon(Path.Combine(AppContext.BaseDirectory, "Plus49DEHilfe_NumLock_On.ico"));
 
             Application.ThreadException += OnThreadException;
             AppDomain.CurrentDomain.UnhandledException += OnUnhandledException;

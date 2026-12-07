@@ -2,7 +2,8 @@
 
 Plus49DEHilfe is a Windows Forms application that runs in the system tray and
 opens a German-character reference table on demand. It uses the same
-Plus49DEHilfe icon in the executable, reference window, and tray.
+green Num Lock-on icon in the executable and reference window. The tray icon
+shows the current Num Lock state.
 
 ## Requirements
 
@@ -22,10 +23,16 @@ dotnet run
 ## Keyboard shortcut and reference table
 
 Press **Ctrl + Alt + NumPad 4**, then press **NumPad 9** while still holding
-Ctrl and Alt. Num Lock must be enabled, and both digits must be entered using
-the numeric keypad (not the top-row number keys). The sequence opens a
+Ctrl and Alt. Num Lock must be ON, and both digits must be entered using the
+numeric keypad (not the top-row number keys). The sequence opens a
 non-modal reference window with **Ä/ä, Ö/ö, Ü/ü**, and **ß**, their names, and
 their Alt-code combinations.
+
+The red tray icon means Num Lock is OFF; the green tray icon means it is ON.
+The icon and tooltip change automatically when you press Num Lock. Plus49DEHilfe
+does not block or interfere with the Num Lock key. With Num Lock OFF,
+**Ctrl + Alt + NumPad 4** can instead act as the numpad left-arrow key, which
+may rotate the display on some systems.
 
 The tray menu also provides **Show German Characters** and **Exit**.
 Right-click a character row to copy that character, or select a row and press
@@ -51,8 +58,9 @@ dotnet publish -c Release -r win-x64 --self-contained true
 The output is written to
 `bin\Release\net10.0-windows\win-x64\publish`. Distribute the complete
 published folder, including `Plus49DEHilfe.exe`, its runtime files,
-`Plus49DEHilfe.ico`, and this README. The self-contained build does not require
-the .NET runtime to be installed separately.
+`Plus49DEHilfe_NumLock_Off.ico`, `Plus49DEHilfe_NumLock_On.ico`, and this
+README. The self-contained build does not require the .NET runtime to be
+installed separately.
 
 ## Windows input-hook note
 
