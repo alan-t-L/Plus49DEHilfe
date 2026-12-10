@@ -14,7 +14,7 @@ internal sealed class GermanCharactersForm : Form
 
     public GermanCharactersForm(Icon applicationIcon)
     {
-        Text = "German Characters — QWERTY Reference";
+        Text = "Plus49DEHilfe: German Character Reference";
         Icon = applicationIcon;
         TopMost = true;
         StartPosition = FormStartPosition.CenterScreen;
